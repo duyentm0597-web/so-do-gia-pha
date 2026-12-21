@@ -91,7 +91,7 @@ main{padding:40px 0 70px}
 .tools .search svg{position:absolute;left:13px;top:14px}
 .tools .z{display:flex}
 .tools .z button{border-radius:0;padding:0 15px}.tools .z button:first-child{border-radius:12px 0 0 12px}.tools .z button:last-child{border-radius:0 12px 12px 0;margin-left:-1px}
-#stage{overflow:auto;border-block:1px solid var(--line);min-height:62vh;max-height:80vh;
+#stage{overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;border-block:1px solid var(--line);min-height:62vh;max-height:80vh;
  background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='13' cy='13' r='1.3' fill='%23c9952b' fill-opacity='.25'/%3E%3C/svg%3E")}
 #canvas{padding:40px 32px 60px;width:max-content;min-width:100%}
 .fam{position:relative;margin:0 auto}
@@ -437,9 +437,20 @@ $('fBack').onclick=()=>{focusStack.pop();renderTree()};
 $('fAll').onclick=()=>{focusStack=[];renderTree()};
 $('fInfo').onclick=()=>{const id=focusStack[focusStack.length-1];if(id)openDetail(id)};
 $('backBtn').onclick=()=>{location.hash=''};
-const setZoom=z=>{zoom=Math.min(1.6,Math.max(.35,z));$('canvas').style.zoom=zoom};
+const setZoom=z=>{zoom=Math.min(2.5,Math.max(.25,z));$('canvas').style.zoom=zoom};
 if(innerWidth<700)setZoom(.75);
 $('zoomIn').onclick=()=>setZoom(zoom+.15);$('zoomOut').onclick=()=>setZoom(zoom-.15);
+/* pinch to zoom (phone) and ctrl+wheel / trackpad pinch (computer), keeping the point under the fingers in place */
+function zoomAt(z,cx,cy){const st=$('stage'),r=st.getBoundingClientRect(),fx=cx-r.left,fy=cy-r.top;
+  const px=(st.scrollLeft+fx)/zoom,py=(st.scrollTop+fy)/zoom;setZoom(z);st.scrollLeft=px*zoom-fx;st.scrollTop=py*zoom-fy}
+{const st=$('stage');let pin=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  st.addEventListener('touchstart',e=>{if(e.touches.length===2){pin={d:dist(e.touches),z:zoom};e.preventDefault()}},{passive:false});
+  st.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();const t=e.touches;
+    zoomAt(pin.z*dist(t)/pin.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}},{passive:false});
+  st.addEventListener('touchend',e=>{if(e.touches.length<2)pin=null});
+  st.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false});
+}
 function applySearch(){
   const q=$('search').value.trim().toLowerCase();let first=null;
   document.querySelectorAll('.pc').forEach(b=>{const p=byId(b.dataset.p);const hit=!!q&&p&&String(p.name).toLowerCase().includes(q);b.classList.toggle('hit',hit);if(hit&&!first)first=b});
